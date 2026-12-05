@@ -1,1 +1,492 @@
 
+
+-- ZU0A'S FERAL HITBOX MODIFIER
+-- if you are checking source code you need to get a hobby this is just a simple ai generated script because people dont know how to do shit
+
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+
+local GREEN = Color3.fromRGB(40, 255, 110)
+local DARK_GREEN = Color3.fromRGB(20, 100, 50)
+local BLACK = Color3.fromRGB(10, 12, 11)
+local PANEL = Color3.fromRGB(20, 25, 21)
+local WHITE = Color3.fromRGB(235, 245, 235)
+local RED = Color3.fromRGB(180, 45, 45)
+local GREY = Color3.fromRGB(75, 85, 78)
+
+local SETTINGS = {
+    Width = 5,
+    Height = 5,
+    Length = 5
+}
+
+local MIN_SCALE = 1
+local MAX_SCALE = 20
+local TRANSPARENCY = 0.5
+
+local originals = {}
+local enabled = false
+local sliders = {}
+
+-- GUI ROOT
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "FERAL_HitboxModifier"
+GUI.ResetOnSpawn = false
+GUI.DisplayOrder = 100
+GUI.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local function corner(object, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius)
+    c.Parent = object
+end
+
+local function outline(object, color, thickness)
+    local s = Instance.new("UIStroke")
+    s.Color = color
+    s.Thickness = thickness
+    s.Parent = object
+end
+
+local function label(parent, text, size, position, textSize, color)
+    local obj = Instance.new("TextLabel")
+    obj.BackgroundTransparency = 1
+    obj.Size = size
+    obj.Position = position
+    obj.Text = text
+    obj.TextColor3 = color or WHITE
+    obj.TextSize = textSize
+    obj.Font = Enum.Font.GothamBold
+    obj.TextXAlignment = Enum.TextXAlignment.Left
+    obj.Parent = parent
+    return obj
+end
+
+local function button(parent, text, size, position, color)
+    local obj = Instance.new("TextButton")
+    obj.Size = size
+    obj.Position = position
+    obj.BackgroundColor3 = color
+    obj.Text = text
+    obj.TextColor3 = WHITE
+    obj.TextSize = 14
+    obj.Font = Enum.Font.GothamBold
+    obj.BorderSizePixel = 0
+    obj.AutoButtonColor = true
+    obj.Parent = parent
+    corner(obj, 7)
+    return obj
+end
+
+-- MAIN WINDOW
+
+local Main = Instance.new("Frame")
+Main.Name = "MainWindow"
+Main.Size = UDim2.fromOffset(350, 430)
+Main.Position = UDim2.new(0.5, -175, 0.5, -215)
+Main.BackgroundColor3 = BLACK
+Main.BorderSizePixel = 0
+Main.Parent = GUI
+
+corner(Main, 12)
+outline(Main, GREEN, 2)
+
+-- HEADER
+
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 78)
+Header.BackgroundColor3 = PANEL
+Header.BorderSizePixel = 0
+Header.Active = true
+Header.Parent = Main
+
+corner(Header, 12)
+
+-- Drag main window using header only
+local draggingMain = false
+local mainDragStart
+local mainStartPosition
+
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        draggingMain = true
+        mainDragStart = input.Position
+        mainStartPosition = Main.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if draggingMain and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - mainDragStart
+
+        Main.Position = UDim2.new(
+            mainStartPosition.X.Scale,
+            mainStartPosition.X.Offset + delta.X,
+            mainStartPosition.Y.Scale,
+            mainStartPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        draggingMain = false
+    end
+end)
+
+local Avatar = Instance.new("ImageLabel")
+Avatar.Size = UDim2.fromOffset(49, 49)
+Avatar.Position = UDim2.fromOffset(13, 14)
+Avatar.BackgroundColor3 = BLACK
+Avatar.Image = "rbxthumb://type=AvatarHeadShot&id=219699846&w=150&h=150"
+Avatar.Parent = Header
+
+corner(Avatar, 25)
+outline(Avatar, GREEN, 1.5)
+
+label(
+    Header,
+    "Zu0a's FERAL",
+    UDim2.fromOffset(220, 28),
+    UDim2.fromOffset(72, 12),
+    19,
+    GREEN
+)
+
+label(
+    Header,
+    "HITBOX MODIFIER",
+    UDim2.fromOffset(220, 20),
+    UDim2.fromOffset(73, 39),
+    12,
+    WHITE
+)
+
+-- CLOSE BUTTON
+
+local Close = button(
+    Header,
+    "X",
+    UDim2.fromOffset(30, 30),
+    UDim2.new(1, -40, 0, 10),
+    RED
+)
+
+Close.ZIndex = 5
+
+-- DESCRIPTION
+
+label(
+    Main,
+    "PLAYER DIMENSION CONTROLS",
+    UDim2.fromOffset(310, 22),
+    UDim2.fromOffset(20, 94),
+    13,
+    GREEN
+)
+
+-- ORIGINAL PROPERTY STORAGE
+
+local function saveOriginal(character, root)
+    if originals[character] then return end
+
+    originals[character] = {
+        Size = root.Size,
+        Transparency = root.Transparency,
+        CanCollide = root.CanCollide
+    }
+end
+
+-- APPLY MODIFIER TO OTHER PLAYERS
+
+local function applyToPlayer(player)
+    if player == LocalPlayer then return end
+
+    local character = player.Character
+    if not character then return end
+
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root or not root:IsA("BasePart") then return end
+
+    saveOriginal(character, root)
+
+    local original = originals[character]
+
+    root.Size = Vector3.new(
+        original.Size.X * SETTINGS.Width,
+        original.Size.Y * SETTINGS.Height,
+        original.Size.Z * SETTINGS.Length
+    )
+
+    root.Transparency = TRANSPARENCY
+    root.CanCollide = false
+end
+
+local function applyAll()
+    for _, player in ipairs(Players:GetPlayers()) do
+        applyToPlayer(player)
+    end
+end
+
+-- RESTORE
+
+local function restoreAll()
+    for character, original in pairs(originals) do
+        if character and character.Parent then
+            local root = character:FindFirstChild("HumanoidRootPart")
+
+            if root then
+                root.Size = original.Size
+                root.Transparency = original.Transparency
+                root.CanCollide = original.CanCollide
+            end
+        end
+    end
+end
+
+-- SLIDERS
+
+local function createSlider(name, y, initialValue)
+    local title = label(
+        Main,
+        name .. "  |  " .. initialValue .. "x",
+        UDim2.fromOffset(310, 22),
+        UDim2.fromOffset(20, y),
+        14,
+        WHITE
+    )
+
+    local track = Instance.new("Frame")
+    track.Name = name .. "Slider"
+    track.Size = UDim2.fromOffset(310, 12)
+    track.Position = UDim2.fromOffset(20, y + 30)
+    track.BackgroundColor3 = GREY
+    track.BorderSizePixel = 0
+    track.Active = true
+    track.Parent = Main
+
+    corner(track, 8)
+
+    local fill = Instance.new("Frame")
+    fill.BackgroundColor3 = GREEN
+    fill.BorderSizePixel = 0
+    fill.Size = UDim2.new(
+        (initialValue - MIN_SCALE) / (MAX_SCALE - MIN_SCALE),
+        0, 1, 0
+    )
+    fill.Parent = track
+    corner(fill, 8)
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.fromOffset(18, 18)
+    knob.AnchorPoint = Vector2.new(0.5, 0.5)
+    knob.Position = UDim2.new(fill.Size.X.Scale, 0, 0.5, 0)
+    knob.BackgroundColor3 = WHITE
+    knob.BorderSizePixel = 0
+    knob.Parent = track
+
+    corner(knob, 20)
+    outline(knob, GREEN, 2)
+
+    local function updateSlider(screenX)
+        local percent = math.clamp(
+            (screenX - track.AbsolutePosition.X) / track.AbsoluteSize.X,
+            0,
+            1
+        )
+
+        local value = MIN_SCALE + percent * (MAX_SCALE - MIN_SCALE)
+        value = math.floor(value * 2 + 0.5) / 2
+
+        SETTINGS[name] = value
+
+        local normalized = (value - MIN_SCALE) / (MAX_SCALE - MIN_SCALE)
+
+        fill.Size = UDim2.new(normalized, 0, 1, 0)
+        knob.Position = UDim2.new(normalized, 0, 0.5, 0)
+        title.Text = name .. "  |  " .. value .. "x"
+
+        -- Automatically update when modifier is ON
+        if enabled then
+            applyAll()
+        end
+    end
+
+    local function beginSlide(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            sliders[track] = true
+            updateSlider(input.Position.X)
+        end
+    end
+
+    track.InputBegan:Connect(beginSlide)
+    fill.InputBegan:Connect(beginSlide)
+    knob.InputBegan:Connect(beginSlide)
+
+    return function(input)
+        if sliders[track] then
+            updateSlider(input.Position.X)
+        end
+    end
+end
+
+local updateWidth = createSlider("Width", 140, SETTINGS.Width)
+local updateHeight = createSlider("Height", 215, SETTINGS.Height)
+local updateLength = createSlider("Length", 290, SETTINGS.Length)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        updateWidth(input)
+        updateHeight(input)
+        updateLength(input)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        table.clear(sliders)
+    end
+end)
+
+-- ON / OFF TOGGLE
+
+local Toggle = button(
+    Main,
+    "HITBOX MODIFIER: OFF",
+    UDim2.fromOffset(310, 43),
+    UDim2.fromOffset(20, 365),
+    RED
+)
+
+outline(Toggle, GREEN, 1)
+
+local function setEnabled(state)
+    enabled = state
+
+    if enabled then
+        applyAll()
+        Toggle.Text = "HITBOX MODIFIER: ON"
+        Toggle.BackgroundColor3 = DARK_GREEN
+    else
+        restoreAll()
+        Toggle.Text = "HITBOX MODIFIER: OFF"
+        Toggle.BackgroundColor3 = RED
+    end
+end
+
+Toggle.MouseButton1Click:Connect(function()
+    setEnabled(not enabled)
+end)
+
+-- PLAYER JOIN / RESPAWN
+
+local function watchPlayer(player)
+    if player == LocalPlayer then return end
+
+    player.CharacterAdded:Connect(function()
+        task.wait(1)
+
+        if enabled then
+            applyToPlayer(player)
+        end
+    end)
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+    watchPlayer(player)
+end
+
+Players.PlayerAdded:Connect(watchPlayer)
+
+-- SMALL DRAGGABLE OPEN HBE BUTTON
+
+local Reopen = button(
+    GUI,
+    "OPEN HBE",
+    UDim2.fromOffset(115, 42),
+    UDim2.fromOffset(20, 200),
+    BLACK
+)
+
+Reopen.Name = "OpenHBE"
+Reopen.Visible = false
+Reopen.Active = true
+outline(Reopen, GREEN, 2)
+
+-- Dragging and clicking are handled separately
+local draggingReopen = false
+local reopenMoved = false
+local reopenStart
+local reopenPosition
+local dragThreshold = 6
+
+Reopen.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        draggingReopen = true
+        reopenMoved = false
+        reopenStart = input.Position
+        reopenPosition = Reopen.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if draggingReopen and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - reopenStart
+
+        if math.abs(delta.X) > dragThreshold
+            or math.abs(delta.Y) > dragThreshold then
+            reopenMoved = true
+        end
+
+        Reopen.Position = UDim2.new(
+            reopenPosition.X.Scale,
+            reopenPosition.X.Offset + delta.X,
+            reopenPosition.Y.Scale,
+            reopenPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if draggingReopen and (
+        input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        draggingReopen = false
+
+        if not reopenMoved then
+            Main.Visible = true
+            Reopen.Visible = false
+        end
+    end
+end)
+
+-- CLOSE / REOPEN
+
+Close.Activated:Connect(function()
+    Main.Visible = false
+    Reopen.Visible = true
+end)
+
+print("Zu0a's FERAL Hitbox Modifier loaded successfully.")
