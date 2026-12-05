@@ -1,1 +1,685 @@
 
+-- ZU0A'S FERAL ESP
+-- if you are checking source code you need to get a hobby this is just a simple ai generated script because people dont know how to do shit
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- SETTINGS
+
+local ESP_ENABLED = true
+local NAMES_ENABLED = true
+local DISTANCE_ENABLED = true
+local HIGHLIGHT_ENABLED = true
+
+local MAX_DISTANCE = 1000
+local UPDATE_INTERVAL = 0.15
+
+local COLORS = {
+    {Name = "Green", Color = Color3.fromRGB(40, 255, 110)},
+    {Name = "Red", Color = Color3.fromRGB(255, 55, 55)},
+    {Name = "Blue", Color = Color3.fromRGB(50, 150, 255)},
+    {Name = "Purple", Color = Color3.fromRGB(190, 75, 255)},
+    {Name = "Yellow", Color = Color3.fromRGB(255, 220, 40)},
+    {Name = "Cyan", Color = Color3.fromRGB(40, 235, 255)},
+    {Name = "White", Color = Color3.fromRGB(255, 255, 255)},
+    {Name = "Orange", Color = Color3.fromRGB(255, 145, 35)}
+}
+
+local COLOR_INDEX = 1
+local ESP_COLOR = COLORS[COLOR_INDEX].Color
+
+local ESP_DATA = {}
+local sliderDragging = false
+
+-- THEME
+
+local GREEN = Color3.fromRGB(40, 255, 110)
+local DARK_GREEN = Color3.fromRGB(20, 100, 50)
+local BLACK = Color3.fromRGB(10, 12, 11)
+local PANEL_COLOR = Color3.fromRGB(20, 25, 21)
+local WHITE = Color3.fromRGB(235, 245, 235)
+local GREY = Color3.fromRGB(75, 85, 78)
+local RED = Color3.fromRGB(180, 45, 45)
+
+-- GUI
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "Zu0asFERAL_ESP"
+GUI.ResetOnSpawn = false
+GUI.DisplayOrder = 100
+GUI.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local function corner(object, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius)
+    c.Parent = object
+end
+
+local function outline(object, color, thickness)
+    local s = Instance.new("UIStroke")
+    s.Color = color
+    s.Thickness = thickness
+    s.Parent = object
+end
+
+local function makeLabel(parent, text, size, position, textSize, color)
+    local obj = Instance.new("TextLabel")
+    obj.BackgroundTransparency = 1
+    obj.Size = size
+    obj.Position = position
+    obj.Text = text
+    obj.TextColor3 = color or WHITE
+    obj.TextSize = textSize
+    obj.Font = Enum.Font.GothamBold
+    obj.TextXAlignment = Enum.TextXAlignment.Left
+    obj.Parent = parent
+    return obj
+end
+
+local function makeButton(parent, text, size, position, color)
+    local obj = Instance.new("TextButton")
+    obj.Size = size
+    obj.Position = position
+    obj.BackgroundColor3 = color
+    obj.Text = text
+    obj.TextColor3 = WHITE
+    obj.TextSize = 13
+    obj.Font = Enum.Font.GothamBold
+    obj.BorderSizePixel = 0
+    obj.AutoButtonColor = true
+    obj.Parent = parent
+    corner(obj, 7)
+    return obj
+end
+
+-- MAIN WINDOW
+
+local Main = Instance.new("Frame")
+Main.Name = "MainWindow"
+Main.Size = UDim2.fromOffset(355, 510)
+Main.Position = UDim2.new(0.5, -177, 0.5, -255)
+Main.BackgroundColor3 = BLACK
+Main.BorderSizePixel = 0
+Main.Parent = GUI
+
+corner(Main, 12)
+outline(Main, GREEN, 2)
+
+-- HEADER
+
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 78)
+Header.BackgroundColor3 = PANEL_COLOR
+Header.BorderSizePixel = 0
+Header.Active = true
+Header.Parent = Main
+
+corner(Header, 12)
+
+-- DRAG MAIN WINDOW
+
+local draggingMain = false
+local mainDragStart
+local mainStartPosition
+
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        draggingMain = true
+        mainDragStart = input.Position
+        mainStartPosition = Main.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if draggingMain and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - mainDragStart
+
+        Main.Position = UDim2.new(
+            mainStartPosition.X.Scale,
+            mainStartPosition.X.Offset + delta.X,
+            mainStartPosition.Y.Scale,
+            mainStartPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        draggingMain = false
+    end
+end)
+
+-- PROFILE ICON
+
+local Avatar = Instance.new("ImageLabel")
+Avatar.Size = UDim2.fromOffset(49, 49)
+Avatar.Position = UDim2.fromOffset(13, 14)
+Avatar.BackgroundColor3 = BLACK
+Avatar.Image = "rbxthumb://type=AvatarHeadShot&id=219699846&w=150&h=150"
+Avatar.Parent = Header
+
+corner(Avatar, 25)
+outline(Avatar, GREEN, 1.5)
+
+makeLabel(
+    Header,
+    "Zu0a's FERAL",
+    UDim2.fromOffset(230, 28),
+    UDim2.fromOffset(72, 12),
+    19,
+    GREEN
+)
+
+makeLabel(
+    Header,
+    "ESP SYSTEM",
+    UDim2.fromOffset(220, 20),
+    UDim2.fromOffset(73, 39),
+    12,
+    WHITE
+)
+
+-- CLOSE BUTTON
+
+local Close = makeButton(
+    Header,
+    "X",
+    UDim2.fromOffset(30, 30),
+    UDim2.new(1, -40, 0, 10),
+    RED
+)
+
+-- SECTION TITLE
+
+makeLabel(
+    Main,
+    "ESP CONFIGURATION",
+    UDim2.fromOffset(310, 22),
+    UDim2.fromOffset(20, 91),
+    13,
+    GREEN
+)
+
+-- STATUS
+
+local Status = makeLabel(
+    Main,
+    "STATUS: ACTIVE",
+    UDim2.fromOffset(310, 20),
+    UDim2.fromOffset(20, 115),
+    11,
+    GREEN
+)
+
+-- ESP DATA CLEANUP
+
+local function clearPlayer(player)
+    local data = ESP_DATA[player]
+
+    if data then
+        if data.Highlight then
+            data.Highlight:Destroy()
+        end
+
+        if data.Billboard then
+            data.Billboard:Destroy()
+        end
+
+        ESP_DATA[player] = nil
+    end
+end
+
+-- CREATE PLAYER ESP
+
+local function setupPlayer(player, character)
+    if player == LocalPlayer then return end
+    if not ESP_ENABLED then return end
+    if player.Character ~= character then return end
+
+    clearPlayer(player)
+
+    local root = character:WaitForChild("HumanoidRootPart", 10)
+    local humanoid = character:WaitForChild("Humanoid", 10)
+
+    if not root or not humanoid then return end
+    if player.Character ~= character then return end
+    if not character:IsDescendantOf(workspace) then return end
+    if not ESP_ENABLED then return end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "FERAL_PlayerHighlight"
+    highlight.Adornee = character
+    highlight.FillColor = ESP_COLOR
+    highlight.OutlineColor = ESP_COLOR
+    highlight.FillTransparency = 0.55
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Enabled = HIGHLIGHT_ENABLED
+    highlight.Parent = character
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "FERAL_PlayerInfo"
+    billboard.Adornee = root
+    billboard.Size = UDim2.fromOffset(220, 45)
+    billboard.StudsOffset = Vector3.new(0, 3.5, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Enabled = NAMES_ENABLED or DISTANCE_ENABLED
+    billboard.Parent = LocalPlayer.PlayerGui
+
+    local info = Instance.new("TextLabel")
+    info.Size = UDim2.fromScale(1, 1)
+    info.BackgroundTransparency = 1
+    info.TextColor3 = WHITE
+    info.TextStrokeColor3 = BLACK
+    info.TextStrokeTransparency = 0
+    info.Font = Enum.Font.GothamBold
+    info.TextSize = 14
+    info.TextWrapped = true
+    info.Parent = billboard
+
+    ESP_DATA[player] = {
+        Highlight = highlight,
+        Billboard = billboard,
+        Label = info,
+        Root = root,
+        Humanoid = humanoid,
+        Character = character
+    }
+end
+
+-- PLAYER MANAGEMENT
+
+local function registerPlayer(player)
+    if player == LocalPlayer then return end
+
+    player.CharacterAdded:Connect(function(character)
+        task.spawn(setupPlayer, player, character)
+    end)
+
+    player.CharacterRemoving:Connect(function()
+        clearPlayer(player)
+    end)
+
+    if player.Character then
+        task.spawn(setupPlayer, player, player.Character)
+    end
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+    registerPlayer(player)
+end
+
+Players.PlayerAdded:Connect(registerPlayer)
+
+Players.PlayerRemoving:Connect(function(player)
+    clearPlayer(player)
+end)
+
+-- UPDATE DISPLAY
+
+local elapsed = 0
+
+RunService.RenderStepped:Connect(function(deltaTime)
+    if not ESP_ENABLED then return end
+
+    elapsed += deltaTime
+    if elapsed < UPDATE_INTERVAL then return end
+    elapsed = 0
+
+    local character = LocalPlayer.Character
+    local myRoot = character and character:FindFirstChild("HumanoidRootPart")
+
+    if not myRoot then return end
+
+    for player, data in pairs(ESP_DATA) do
+        if data.Root.Parent and data.Humanoid.Parent then
+            local distance = (myRoot.Position - data.Root.Position).Magnitude
+
+            local inRange = distance <= MAX_DISTANCE
+
+            data.Highlight.Enabled = HIGHLIGHT_ENABLED and inRange
+            data.Highlight.FillColor = ESP_COLOR
+            data.Highlight.OutlineColor = ESP_COLOR
+
+            data.Billboard.Enabled =
+                inRange and (NAMES_ENABLED or DISTANCE_ENABLED)
+
+            local lines = {}
+
+            if NAMES_ENABLED then
+                table.insert(lines, player.DisplayName)
+            end
+
+            if DISTANCE_ENABLED then
+                table.insert(
+                    lines,
+                    "Distance: " .. math.floor(distance) .. " studs"
+                )
+            end
+
+            data.Label.Text = table.concat(lines, "\n")
+        else
+            clearPlayer(player)
+        end
+    end
+end)
+
+-- MASTER ESP TOGGLE
+
+local MasterToggle = makeButton(
+    Main,
+    "ESP: ON",
+    UDim2.fromOffset(315, 40),
+    UDim2.fromOffset(20, 145),
+    DARK_GREEN
+)
+
+outline(MasterToggle, GREEN, 1)
+
+local function setESP(state)
+    ESP_ENABLED = state
+
+    if state then
+        MasterToggle.Text = "ESP: ON"
+        MasterToggle.BackgroundColor3 = DARK_GREEN
+        Status.Text = "STATUS: ACTIVE"
+        Status.TextColor3 = GREEN
+
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                task.spawn(setupPlayer, player, player.Character)
+            end
+        end
+    else
+        MasterToggle.Text = "ESP: OFF"
+        MasterToggle.BackgroundColor3 = RED
+        Status.Text = "STATUS: DISABLED"
+        Status.TextColor3 = RED
+
+        for player in pairs(ESP_DATA) do
+            clearPlayer(player)
+        end
+    end
+end
+
+MasterToggle.Activated:Connect(function()
+    setESP(not ESP_ENABLED)
+end)
+
+-- INDIVIDUAL TOGGLES
+
+local function createOption(name, y, getter, setter)
+    local button = makeButton(
+        Main,
+        name .. ": ON",
+        UDim2.fromOffset(315, 36),
+        UDim2.fromOffset(20, y),
+        DARK_GREEN
+    )
+
+    outline(button, GREEN, 1)
+
+    button.Activated:Connect(function()
+        local newState = not getter()
+        setter(newState)
+
+        if newState then
+            button.Text = name .. ": ON"
+            button.BackgroundColor3 = DARK_GREEN
+        else
+            button.Text = name .. ": OFF"
+            button.BackgroundColor3 = RED
+        end
+    end)
+
+    return button
+end
+
+createOption("NAMES", 195,
+    function() return NAMES_ENABLED end,
+    function(state)
+        NAMES_ENABLED = state
+
+        for _, data in pairs(ESP_DATA) do
+            data.Billboard.Enabled =
+                ESP_ENABLED and (NAMES_ENABLED or DISTANCE_ENABLED)
+        end
+    end
+)
+
+createOption("DISTANCE", 239,
+    function() return DISTANCE_ENABLED end,
+    function(state)
+        DISTANCE_ENABLED = state
+
+        for _, data in pairs(ESP_DATA) do
+            data.Billboard.Enabled =
+                ESP_ENABLED and (NAMES_ENABLED or DISTANCE_ENABLED)
+        end
+    end
+)
+
+createOption("HIGHLIGHT", 283,
+    function() return HIGHLIGHT_ENABLED end,
+    function(state)
+        HIGHLIGHT_ENABLED = state
+
+        for _, data in pairs(ESP_DATA) do
+            data.Highlight.Enabled = ESP_ENABLED and HIGHLIGHT_ENABLED
+        end
+    end
+)
+
+-- HIGHLIGHT COLOR SELECTOR
+
+makeLabel(
+    Main,
+    "HIGHLIGHT COLOR",
+    UDim2.fromOffset(160, 22),
+    UDim2.fromOffset(20, 327),
+    12,
+    GREEN
+)
+
+local ColorButton = makeButton(
+    Main,
+    "GREEN  >",
+    UDim2.fromOffset(150, 30),
+    UDim2.fromOffset(185, 323),
+    DARK_GREEN
+)
+
+outline(ColorButton, GREEN, 1)
+
+local function updateColor()
+    local selected = COLORS[COLOR_INDEX]
+
+    ESP_COLOR = selected.Color
+    ColorButton.Text = selected.Name:upper() .. "  >"
+    ColorButton.BackgroundColor3 = selected.Color
+
+    for _, data in pairs(ESP_DATA) do
+        data.Highlight.FillColor = ESP_COLOR
+        data.Highlight.OutlineColor = ESP_COLOR
+    end
+end
+
+ColorButton.Activated:Connect(function()
+    COLOR_INDEX += 1
+
+    if COLOR_INDEX > #COLORS then
+        COLOR_INDEX = 1
+    end
+
+    updateColor()
+end)
+
+-- MAX DISTANCE SLIDER
+
+local DistanceTitle = makeLabel(
+    Main,
+    "MAX DISTANCE: 1000 STUDS",
+    UDim2.fromOffset(315, 22),
+    UDim2.fromOffset(20, 365),
+    12,
+    WHITE
+)
+
+local Track = Instance.new("Frame")
+Track.Size = UDim2.fromOffset(315, 12)
+Track.Position = UDim2.fromOffset(20, 397)
+Track.BackgroundColor3 = GREY
+Track.BorderSizePixel = 0
+Track.Active = true
+Track.Parent = Main
+corner(Track, 8)
+
+local Fill = Instance.new("Frame")
+Fill.Size = UDim2.fromScale(
+    (MAX_DISTANCE - 50) / (2000 - 50), 1
+)
+Fill.BackgroundColor3 = GREEN
+Fill.BorderSizePixel = 0
+Fill.Parent = Track
+corner(Fill, 8)
+
+local Knob = Instance.new("Frame")
+Knob.Size = UDim2.fromOffset(18, 18)
+Knob.AnchorPoint = Vector2.new(0.5, 0.5)
+Knob.Position = UDim2.new(Fill.Size.X.Scale, 0, 0.5, 0)
+Knob.BackgroundColor3 = WHITE
+Knob.BorderSizePixel = 0
+Knob.Parent = Track
+corner(Knob, 20)
+outline(Knob, GREEN, 2)
+
+local function updateDistance(x)
+    local percent = math.clamp(
+        (x - Track.AbsolutePosition.X) / Track.AbsoluteSize.X,
+        0,
+        1
+    )
+
+    MAX_DISTANCE = math.floor(50 + percent * 1950)
+    local normalized = (MAX_DISTANCE - 50) / 1950
+
+    Fill.Size = UDim2.new(normalized, 0, 1, 0)
+    Knob.Position = UDim2.new(normalized, 0, 0.5, 0)
+
+    DistanceTitle.Text =
+        "MAX DISTANCE: " .. MAX_DISTANCE .. " STUDS"
+end
+
+local function beginDistanceDrag(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        sliderDragging = true
+        updateDistance(input.Position.X)
+    end
+end
+
+Track.InputBegan:Connect(beginDistanceDrag)
+Fill.InputBegan:Connect(beginDistanceDrag)
+Knob.InputBegan:Connect(beginDistanceDrag)
+
+UserInputService.InputChanged:Connect(function(input)
+    if sliderDragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        updateDistance(input.Position.X)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        sliderDragging = false
+    end
+end)
+
+-- DRAGGABLE REOPEN BUTTON
+
+local Reopen = makeButton(
+    GUI,
+    "OPEN ESP",
+    UDim2.fromOffset(115, 42),
+    UDim2.fromOffset(20, 200),
+    BLACK
+)
+
+Reopen.Name = "OpenESP"
+Reopen.Visible = false
+Reopen.Active = true
+outline(Reopen, GREEN, 2)
+
+local draggingReopen = false
+local reopenMoved = false
+local reopenStart
+local reopenPosition
+
+Reopen.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        draggingReopen = true
+        reopenMoved = false
+        reopenStart = input.Position
+        reopenPosition = Reopen.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if draggingReopen and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - reopenStart
+
+        if math.abs(delta.X) > 6 or math.abs(delta.Y) > 6 then
+            reopenMoved = true
+        end
+
+        Reopen.Position = UDim2.new(
+            reopenPosition.X.Scale,
+            reopenPosition.X.Offset + delta.X,
+            reopenPosition.Y.Scale,
+            reopenPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if draggingReopen and (
+        input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        draggingReopen = false
+
+        if not reopenMoved then
+            Main.Visible = true
+            Reopen.Visible = false
+        end
+    end
+end)
+
+-- CLOSE
+
+Close.Activated:Connect(function()
+    Main.Visible = false
+    Reopen.Visible = true
+end)
+
+print("Zu0a's FERAL ESP loaded successfully.")
+
