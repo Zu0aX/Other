@@ -13,6 +13,7 @@ local LocalPlayer = Players.LocalPlayer
 local ESP_ENABLED = true
 local NAMES_ENABLED = true
 local DISTANCE_ENABLED = true
+local HEALTH_ENABLED = true
 local HIGHLIGHT_ENABLED = true
 
 local MAX_DISTANCE = 1000
@@ -100,8 +101,8 @@ end
 
 local Main = Instance.new("Frame")
 Main.Name = "MainWindow"
-Main.Size = UDim2.fromOffset(355, 510)
-Main.Position = UDim2.new(0.5, -177, 0.5, -255)
+Main.Size = UDim2.fromOffset(355, 554)
+Main.Position = UDim2.new(0.5, -177, 0.5, -277)
 Main.BackgroundColor3 = BLACK
 Main.BorderSizePixel = 0
 Main.Parent = GUI
@@ -270,10 +271,10 @@ local function setupPlayer(player, character)
     local billboard = Instance.new("BillboardGui")
     billboard.Name = "FERAL_PlayerInfo"
     billboard.Adornee = root
-    billboard.Size = UDim2.fromOffset(220, 45)
+    billboard.Size = UDim2.fromOffset(220, 62)
     billboard.StudsOffset = Vector3.new(0, 3.5, 0)
     billboard.AlwaysOnTop = true
-    billboard.Enabled = NAMES_ENABLED or DISTANCE_ENABLED
+    billboard.Enabled = NAMES_ENABLED or DISTANCE_ENABLED or HEALTH_ENABLED
     billboard.Parent = LocalPlayer.PlayerGui
 
     local info = Instance.new("TextLabel")
@@ -283,7 +284,7 @@ local function setupPlayer(player, character)
     info.TextStrokeColor3 = BLACK
     info.TextStrokeTransparency = 0
     info.Font = Enum.Font.GothamBold
-    info.TextSize = 14
+    info.TextSize = 13
     info.TextWrapped = true
     info.Parent = billboard
 
@@ -352,7 +353,7 @@ RunService.RenderStepped:Connect(function(deltaTime)
             data.Highlight.OutlineColor = ESP_COLOR
 
             data.Billboard.Enabled =
-                inRange and (NAMES_ENABLED or DISTANCE_ENABLED)
+                inRange and (NAMES_ENABLED or DISTANCE_ENABLED or HEALTH_ENABLED)
 
             local lines = {}
 
@@ -365,6 +366,12 @@ RunService.RenderStepped:Connect(function(deltaTime)
                     lines,
                     "Distance: " .. math.floor(distance) .. " studs"
                 )
+            end
+
+            if HEALTH_ENABLED then
+                local health = math.max(0, math.floor(data.Humanoid.Health + 0.5))
+                local maxHealth = math.max(0, math.floor(data.Humanoid.MaxHealth + 0.5))
+                table.insert(lines, "Health: " .. health .. "/" .. maxHealth)
             end
 
             data.Label.Text = table.concat(lines, "\n")
@@ -452,7 +459,7 @@ createOption("NAMES", 195,
 
         for _, data in pairs(ESP_DATA) do
             data.Billboard.Enabled =
-                ESP_ENABLED and (NAMES_ENABLED or DISTANCE_ENABLED)
+                ESP_ENABLED and (NAMES_ENABLED or DISTANCE_ENABLED or HEALTH_ENABLED)
         end
     end
 )
@@ -464,7 +471,7 @@ createOption("DISTANCE", 239,
 
         for _, data in pairs(ESP_DATA) do
             data.Billboard.Enabled =
-                ESP_ENABLED and (NAMES_ENABLED or DISTANCE_ENABLED)
+                ESP_ENABLED and (NAMES_ENABLED or DISTANCE_ENABLED or HEALTH_ENABLED)
         end
     end
 )
@@ -480,13 +487,25 @@ createOption("HIGHLIGHT", 283,
     end
 )
 
+createOption("HEALTH", 327,
+    function() return HEALTH_ENABLED end,
+    function(state)
+        HEALTH_ENABLED = state
+
+        for _, data in pairs(ESP_DATA) do
+            data.Billboard.Enabled = ESP_ENABLED
+                and (NAMES_ENABLED or DISTANCE_ENABLED or HEALTH_ENABLED)
+        end
+    end
+)
+
 -- HIGHLIGHT COLOR SELECTOR
 
 makeLabel(
     Main,
     "HIGHLIGHT COLOR",
     UDim2.fromOffset(160, 22),
-    UDim2.fromOffset(20, 327),
+    UDim2.fromOffset(20, 371),
     12,
     GREEN
 )
@@ -495,7 +514,7 @@ local ColorButton = makeButton(
     Main,
     "GREEN  >",
     UDim2.fromOffset(150, 30),
-    UDim2.fromOffset(185, 323),
+    UDim2.fromOffset(185, 367),
     DARK_GREEN
 )
 
@@ -530,14 +549,14 @@ local DistanceTitle = makeLabel(
     Main,
     "MAX DISTANCE: 1000 STUDS",
     UDim2.fromOffset(315, 22),
-    UDim2.fromOffset(20, 365),
+    UDim2.fromOffset(20, 409),
     12,
     WHITE
 )
 
 local Track = Instance.new("Frame")
 Track.Size = UDim2.fromOffset(315, 12)
-Track.Position = UDim2.fromOffset(20, 397)
+Track.Position = UDim2.fromOffset(20, 441)
 Track.BackgroundColor3 = GREY
 Track.BorderSizePixel = 0
 Track.Active = true
